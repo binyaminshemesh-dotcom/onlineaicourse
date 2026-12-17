@@ -110,6 +110,7 @@ def write(path, content):
 posts = json.load(open(f"{DATA}/posts.json", encoding="utf-8"))
 media = {m["id"]: m for m in json.load(open(f"{DATA}/media.json", encoding="utf-8"))}
 heads = json.load(open(f"{DATA}/heads.json", encoding="utf-8"))
+ALT = json.load(open(f"{DATA}/alt.json", encoding="utf-8"))  # descriptive alt text per WordPress image id
 INTROS = json.load(open(os.path.join(SRC, "intros.json"), encoding="utf-8"))
 
 # new articles written after the migration
@@ -118,7 +119,7 @@ for f in sorted(glob.glob(os.path.join(SRC, "articles", "*.json"))):
     link = DOMAIN + "/" + urllib.parse.quote(a["slug"]) + "/"
     posts.append({"slug": a["slug"], "title": {"rendered": esc(a["title"])}, "content": {"rendered": a["body_html"]},
                   "excerpt": {"rendered": esc(a["description"])}, "date": a["date"], "modified": a.get("modified", a["date"]),
-                  "featured_media": 0, "link": link})
+                  "featured_media": 0, "link": link, "hero": a.get("image"), "hero_alt": a.get("image_alt", a["title"])})
     heads[link] = {"title": a.get("seo_title") or f'{a["title"]} - קורס Ai אונליין', "desc": a["description"]}
     INTROS[a["slug"]] = a["intro"]
 posts.sort(key=lambda p: p["date"], reverse=True)
@@ -126,11 +127,17 @@ posts.sort(key=lambda p: p["date"], reverse=True)
 def local_img(u):
     return urllib.parse.unquote(urllib.parse.urlparse(u).path) if u else None
 def img_for(p, size="medium_large"):
+    if p.get("hero"):  # new articles: one 1600x900 image (plus a 768px copy for cards)
+        if size == "medium_large":
+            small = p["hero"].rsplit(".", 1)[0] + "-768.jpg"
+            if os.path.exists(os.path.join(SITE, small.lstrip("/"))):
+                return small, 768, 432, p["hero_alt"]
+        return p["hero"], 1600, 900, p["hero_alt"]
     m = media.get(p["featured_media"])
     if not m: return None, None, None, None
     full = m["source_url"]; s = m.get("media_details", {}).get("sizes", {})
     pick = s.get(size) or s.get("large") or {"source_url": full, "width": m["media_details"].get("width"), "height": m["media_details"].get("height")}
-    return local_img(pick["source_url"]), pick.get("width"), pick.get("height"), m.get("alt_text") or ""
+    return local_img(pick["source_url"]), pick.get("width"), pick.get("height"), ALT.get(str(m["id"])) or m.get("alt_text") or ""
 def path_of(p): return "/" + urllib.parse.unquote(p["slug"]) + "/"
 def title_of(p): return html.unescape(BeautifulSoup(p["title"]["rendered"], "html.parser").get_text()) or "קורס AI למתחילים"
 def excerpt_of(p, n=150):
@@ -162,7 +169,7 @@ def clean_content(h):
 
 def card(p, h="h2"):
     src, w, hgt, alt = img_for(p)
-    img = (f'<div class="post-card__img"><img src="{esc(src)}" alt="{esc(alt)}" width="{w}" height="{hgt}" loading="lazy"></div>'
+    img = (f'<div class="post-card__img"><img src="{esc(src)}" alt="{esc(alt or "תמונה לכתבה: " + title_of(p))}" width="{w}" height="{hgt}" loading="lazy"></div>'
            if src else '<div class="post-card__img post-card__img--empty" aria-hidden="true">AI</div>')
     ex = excerpt_of(p)
     return f'''<a class="post-card" href="{esc(path_of(p))}">

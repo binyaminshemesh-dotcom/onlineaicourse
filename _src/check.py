@@ -76,6 +76,20 @@ def check(path, known, slugs_seen):
         errors.append("needs at least 1 internal link")
     if not any(p != "/" for p in internal):
         errors.append("needs at least 1 internal link to another article or page (not only the home page)")
+    img, alt = a.get("image", ""), a.get("image_alt", "").strip()
+    if not img:
+        errors.append("missing hero image (field: image) – every article needs an original AI image")
+    else:
+        for f in (img, img.rsplit(".", 1)[0] + "-768.jpg"):
+            if not os.path.exists(os.path.join(SITE, f.lstrip("/"))):
+                errors.append(f"image file not found: {f} (run _src/hero.py)")
+    if len(alt) < 25:
+        errors.append("image_alt must describe the image in Hebrew (at least 25 characters)")
+    elif alt == a["title"]:
+        errors.append("image_alt must describe what is in the image, not repeat the title")
+    for im in body.find_all("img"):
+        if len(im.get("alt", "").strip()) < 10:
+            errors.append(f"image in body without descriptive alt: {im.get('src')}")
     low = text.lower()
     for b in BANNED:
         if b.lower() in low:
