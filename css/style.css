@@ -321,3 +321,9 @@ html.a11y-font body, html.a11y-font h1, html.a11y-font h2, html.a11y-font h3, ht
 html.a11y-motion *, html.a11y-motion *::before, html.a11y-motion *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 html.a11y-spacing body { line-height: 1.95; word-spacing: .12em; }
 @media (max-width: 760px) { .a11y-btn { width: 52px; height: 52px; } }
+
+/* פסקת פתיחה שעונה מיד על השאלה */
+.prose .lead-answer {
+  font-size: 1.12em; line-height: 1.75; color: var(--ink); font-weight: 500;
+  background: var(--brand-soft); border-radius: 14px; padding: 20px 24px; margin: 0 0 28px;
+}
