@@ -102,3 +102,17 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
 })();
+
+// מקור הפנייה: מי שעבר מכתבה לעמוד אחר באתר – הודעת הוואטסאפ תציין את הכתבה (נשמר רק עד סגירת הלשונית)
+(function () {
+  var KEY = 'last-article';
+  var el = document.querySelector('[data-article]');
+  try {
+    if (el) { sessionStorage.setItem(KEY, el.getAttribute('data-article')); return; }
+    var title = sessionStorage.getItem(KEY);
+    if (!title) return;
+    document.querySelectorAll('a.btn[href*="wa.me/"], a.wa-float').forEach(function (a) {
+      a.href = a.href.split('?')[0] + '?text=' + encodeURIComponent('שלום, הגעתי מהכתבה "' + title + '" ואשמח לפרטים על הקורס');
+    });
+  } catch (e) {}
+})();

@@ -22,12 +22,16 @@ MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני",
 def esc(s): return html.escape(s or "", quote=True)
 def url_of(path):  # "/about/" -> absolute URL, percent-encoded in lower case exactly as WordPress writes it
     return DOMAIN + re.sub(r"%[0-9A-F]{2}", lambda m: m.group().lower(), urllib.parse.quote(path))
+def wa_link(text): return WA + "?text=" + urllib.parse.quote(text, safe="")
 def heb_date(iso):
     d = datetime.date.fromisoformat(iso[:10]); return f"{d.day} ב{MONTHS[d.month-1]} {d.year}"
 
 WA_SVG = '<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg>'
 
-def layout(path, title, desc, body, og_image=None, og_type="website", extra_head="", noindex=False, main_class="page", crumbs=None):
+def layout(path, title, desc, body, og_image=None, og_type="website", extra_head="", noindex=False, main_class="page", crumbs=None, article=None):
+    # on articles the WhatsApp links carry the article title, so each lead shows where it came from
+    pay = wa_link(f'שלום, קראתי את הכתבה "{article}" ומעוניין להירשם לקורס AI אונליין') if article else PAY
+    wa = wa_link(f'שלום, קראתי את הכתבה "{article}" ואשמח לפרטים על הקורס') if article else WA
     canonical = url_of(path) if path else ""
     img = og_image or DOMAIN + "/images/og-default.jpg"
     og = f'\n<meta property="og:image" content="{esc(img)}">' + ('\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">' if not og_image else "")
@@ -74,7 +78,7 @@ def layout(path, title, desc, body, og_image=None, og_type="website", extra_head
       <a href="/blog/">בלוג</a>
       <a href="/#faq">שאלות נפוצות</a>
       <a href="/contact-us/">צור קשר</a>
-      <a class="btn btn--sm" href="{PAY}">להרשמה – 690 ₪</a>
+      <a class="btn btn--sm" href="{pay}">להרשמה – 690 ₪</a>
     </nav>
   </div>
 </header>
@@ -95,7 +99,7 @@ def layout(path, title, desc, body, og_image=None, og_type="website", extra_head
   </div>
 </footer>
 
-<a class="wa-float" href="{WA}" target="_blank" rel="noopener" aria-label="שליחת הודעה בוואטסאפ">{WA_SVG}</a>
+<a class="wa-float" href="{wa}" target="_blank" rel="noopener" aria-label="שליחת הודעה בוואטסאפ">{WA_SVG}</a>
 <script src="/js/main.js" defer></script>
 </body>
 </html>
@@ -202,7 +206,7 @@ for i, p in enumerate(posts):
           "author": {"@type": "Person", "name": "בנימין שמש"}, "publisher": {"@type": "Organization", "name": "AI Lectures"},
           "mainEntityOfPage": url_of(path), "inLanguage": "he"}
     if src: ld["image"] = DOMAIN + urllib.parse.quote(src)
-    body = f'''<article>
+    body = f'''<article data-article="{esc(t)}">
   <nav class="breadcrumbs" aria-label="פירורי לחם"><a href="/">ראשי</a> › <a href="/blog/">בלוג</a></nav>
   <h1>{esc(t)}</h1>
   <p class="post-meta"><time datetime="{p["date"][:10]}">{heb_date(p["date"])}</time> · בנימין שמש</p>
@@ -222,7 +226,7 @@ for i, p in enumerate(posts):
     extra = '\n<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False) + "</script>"
     write(path, layout(path, hd.get("title") or t, hd.get("desc") or excerpt_of(p, 155), body,
                        og_image=(DOMAIN + urllib.parse.quote(src)) if src else None, og_type="article", extra_head=extra,
-                       crumbs=[("בלוג", "/blog/"), (t, path)]))
+                       crumbs=[("בלוג", "/blog/"), (t, path)], article=t))
     all_paths.append((path, p["modified"][:10], "0.6"))
 
 # ---------- blog + category archives ----------
